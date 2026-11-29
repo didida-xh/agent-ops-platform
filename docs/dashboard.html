@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>生产级 Agent 服务 · 评测看板</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 40px 24px 64px; background: #0b1220; color: #e2e8f0;
+         font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: .5px; }
+  .sub { color: #94a3b8; font-size: 13px; margin-bottom: 28px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+  .card { background: #111c30; border: 1px solid #1e293b; border-radius: 12px; padding: 16px; }
+  .card-label { color: #94a3b8; font-size: 12px; margin-bottom: 8px; }
+  .card-value { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .card-value.ok { color: #34d399; }
+  .card-value.bad { color: #f87171; }
+  .card-target { color: #64748b; font-size: 12px; margin-top: 6px; }
+  section { margin-top: 36px; }
+  h2 { font-size: 15px; color: #cbd5e1; font-weight: 600; margin: 0 0 14px; }
+  .panel { background: #111c30; border: 1px solid #1e293b; border-radius: 12px; padding: 18px; }
+  .bar-row { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
+  .bar-label { width: 64px; color: #94a3b8; font-size: 13px; }
+  .bar { flex: 1; height: 8px; background: #1e293b; border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #0ea5e9, #38bdf8); }
+  .bar-value { width: 64px; text-align: right; font-size: 13px; color: #cbd5e1; font-variant-numeric: tabular-nums; }
+  .spark { width: 100%; height: 120px; }
+  .trend-note { color: #64748b; font-size: 12px; margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #1e293b; }
+  th { color: #94a3b8; font-weight: 500; }
+  .muted { color: #64748b; }
+  .foot { margin-top: 36px; color: #64748b; font-size: 12px; line-height: 1.9; }
+  code { background: #0f172a; border: 1px solid #1e293b; border-radius: 5px;
+         padding: 1px 6px; font-size: 12px; color: #7dd3fc; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>生产级 Agent 服务 · 评测看板</h1>
+  <div class="sub">run_id 1129162227 · 共 50 条用例 · 拦截 0 次重复调用 · 报告 report_1129162227.json</div>
+
+  <div class="cards"><div class="card"><div class="card-label">通过率</div><div class="card-value ok">100.0%</div><div class="card-target">目标 ≥ 80%</div></div><div class="card"><div class="card-label">平均工具轮次</div><div class="card-value ok">1.26</div><div class="card-target">目标 ≤ 8</div></div><div class="card"><div class="card-label">参数错误率</div><div class="card-value ok">1.6%</div><div class="card-target">目标 ≤ 3%</div></div><div class="card"><div class="card-label">失败恢复率</div><div class="card-value ok">100.0%</div><div class="card-target">目标 ≥ 60%</div></div><div class="card"><div class="card-label">死循环率</div><div class="card-value ok">0.0%</div><div class="card-target">目标 = 0</div></div></div>
+
+  <section>
+    <h2>分难度通过率</h2>
+    <div class="panel"><div class="bar-row"><span class="bar-label">easy</span><div class="bar"><div class="bar-fill" style="width:100.0%"></div></div><span class="bar-value">20/20</span></div><div class="bar-row"><span class="bar-label">medium</span><div class="bar"><div class="bar-fill" style="width:100.0%"></div></div><span class="bar-value">20/20</span></div><div class="bar-row"><span class="bar-label">hard</span><div class="bar"><div class="bar-fill" style="width:100.0%"></div></div><span class="bar-value">10/10</span></div></div>
+  </section>
+
+  <section>
+    <h2>历史趋势</h2>
+    <div class="panel">
+      <svg viewBox="0 0 560 120" class="spark"><polyline fill="none" stroke="#38bdf8" stroke-width="2" points="16.0,16.0 91.4,104.0 166.9,16.0 242.3,16.0 317.7,16.0 393.1,16.0 468.6,16.0 544.0,16.0"/><circle cx="16.0" cy="16.0" r="3.5" fill="#38bdf8"/><circle cx="91.4" cy="104.0" r="3.5" fill="#38bdf8"/><circle cx="166.9" cy="16.0" r="3.5" fill="#38bdf8"/><circle cx="242.3" cy="16.0" r="3.5" fill="#38bdf8"/><circle cx="317.7" cy="16.0" r="3.5" fill="#38bdf8"/><circle cx="393.1" cy="16.0" r="3.5" fill="#38bdf8"/><circle cx="468.6" cy="16.0" r="3.5" fill="#38bdf8"/><circle cx="544.0" cy="16.0" r="3.5" fill="#38bdf8"/></svg>
+      <div class="trend-note">1127214051 · 1127214637 · 1127215127 · 1127221024 · 1127221308 · 1128231513 · 1129143040 · 1129162227（通过率 98.0% ~ 100.0%）</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>失败明细</h2>
+    <div class="panel">
+      <table>
+        <thead><tr><th>ID</th><th>难度</th><th>工具链</th><th>原因</th></tr></thead>
+        <tbody><tr><td colspan="4" class="muted">本次没有失败用例</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="foot">
+    复现：<code>bash scripts/check.sh</code>　回放：<code>python -m app.replay &lt;session_id&gt;</code><br>
+    数据来源：reports/*.json，由 <code>eval.dashboard</code> 生成。
+  </div>
+</div>
+</body>
+</html>
