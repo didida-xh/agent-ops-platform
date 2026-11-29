@@ -109,11 +109,11 @@ def main():
              summary["pass_rate"] * 100, summary["avg_tool_calls"]))
     for level, stat in sorted(summary["by_level"].items()):
         print("  %-6s %d/%d  %.1f%%" % (level, stat["passed"], stat["total"], stat["rate"] * 100))
-    print("  参数错误率 %s（%d/%d，另有未找到 %d）  失败恢复率 %s（%d/%d）  死循环 %s（%d 个会话）"
+    print("  参数错误率 %s（%d/%d，另有未找到 %d）  失败恢复率 %s（%d/%d）  死循环 %s（%d 个会话）  拦截 %d 次"
           % (summary["param_error_rate"], summary["param_errors"], summary["tool_results"],
              summary["not_found"],
              summary["recovery_rate"], summary["recovered"], summary["error_cases"],
-             summary["loop_rate"], summary["loop_cases"]))
+             summary["loop_rate"], summary["loop_cases"], summary["blocked_calls"]))
     for fail in summary["failures"]:
         print("  !! %s  %s" % (fail["id"], fail["reason"]))
     print("报告: %s" % path)

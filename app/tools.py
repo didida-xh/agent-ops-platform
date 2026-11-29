@@ -55,3 +55,6 @@ def write_file(path: str, content: str) -> str:
 TOOLS = [get_weather, calculate, search_knowledge_base, write_file]
 TOOL_REGISTRY = {t.name: t for t in TOOLS}
 HIGH_RISK_TOOLS = {"write_file"}
+
+DEFAULT_TOOL_TIMEOUT = 12
+TOOL_TIMEOUTS = {"get_weather": 20}

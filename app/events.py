@@ -32,7 +32,10 @@ def ensure_session(conn,session_id:str,version:str="v1",rollout_group:str="contr
             """
             INSERT INTO sessions (session_id, version, rollout_group)
             VALUES (%s, %s, %s)
-            ON CONFLICT (session_id) DO NOTHING
+            ON CONFLICT (session_id) DO UPDATE
+            SET version = EXCLUDED.version,
+                rollout_group = EXCLUDED.rollout_group,
+                updated_at = now()
             """,
             (session_id, version, rollout_group),
         )

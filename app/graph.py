@@ -22,21 +22,33 @@ from app.config import PG_DSN
 from app.db import connect, ensure_schema
 from app.events import ensure_session, log_event
 from app.llm import llm
-from app.tools import HIGH_RISK_TOOLS, TOOLS, TOOL_REGISTRY
+from app.rollout import assign_group, get_percent
+from app.tools import (
+    DEFAULT_TOOL_TIMEOUT,
+    HIGH_RISK_TOOLS,
+    TOOL_REGISTRY,
+    TOOL_TIMEOUTS,
+    TOOLS,
+)
 
-SYSTEM_PROMPT = """你是一个会使用工具的助手。                                 
-规则：                                                              
-1. 查询天气必须调用 get_weather；                                         
-2. 涉及数字计算必须调用 calculate，不要心算；                                    
-3. 涉及 ReAct、RAG、智能体、工具调用等概念时，调用 search_knowledge_base；           
-4. 工具返回 error 时，先根据错误信息修正参数再试；                                   
+_BASE_PROMPT = """你是一个会使用工具的助手。
+规则：
+1. 查询天气必须调用 get_weather；
+2. 涉及数字计算必须调用 calculate，不要心算；
+3. 涉及 ReAct、RAG、智能体、工具调用等概念时，调用 search_knowledge_base；
+4. 工具返回 error 时，先根据错误信息修正参数再试；
 5. 需要写文件时调用 write_file，路径只能是 workspace 内的相对路径；
-6. 资料不足时直接说明，不要编造。                                               
+6. 资料不足时直接说明，不要编造。
 """
+
+SYSTEM_PROMPTS = {
+    "v1": _BASE_PROMPT,
+    "v2": _BASE_PROMPT + "7. 回答前先确认参数是否完整，缺失时先向用户确认。\n",
+}
 
 llm_with_tools=llm.bind_tools(TOOLS)
 
-MAX_TOOL_SECONDS = 12
+MAX_TOOL_SECONDS = DEFAULT_TOOL_TIMEOUT
 _executor = ThreadPoolExecutor(max_workers=4)
 _checkpointer = None
 
@@ -83,9 +95,11 @@ class State(TypedDict):
     messages:Annotated[list[AnyMessage],add_messages]
     session_id:str
 
-def build_graph(conn,session_id:str):
+def build_graph(conn,session_id:str,version:str="v1"):
+    prompt = SYSTEM_PROMPTS.get(version, _BASE_PROMPT)
+
     def agent_node(state:State):
-        messages=[SystemMessage(content=SYSTEM_PROMPT)]+state["messages"]
+        messages=[SystemMessage(content=prompt)]+state["messages"]
         started=perf_counter()
         response=llm_with_tools.invoke(messages)
         log_event(
@@ -160,6 +174,7 @@ def build_graph(conn,session_id:str):
                 log_event(conn,session_id,"tool_call","agent",tool=name,args=args)
 
             started=perf_counter()
+            timeout = TOOL_TIMEOUTS.get(name, MAX_TOOL_SECONDS)
             try:
                 tool_fn=TOOL_REGISTRY.get(name)
                 if tool_fn is None:
@@ -169,11 +184,11 @@ def build_graph(conn,session_id:str):
                 for attempt in range(2):
                     try:
                         future = _executor.submit(tool_fn.invoke, args)
-                        content = future.result(timeout=MAX_TOOL_SECONDS)
+                        content = future.result(timeout=timeout)
                         break
                     except FuturesTimeout:
                         future.cancel()
-                        last_exc = TimeoutError("工具执行超过 %ss" % MAX_TOOL_SECONDS)
+                        last_exc = TimeoutError("工具执行超过 %ss" % timeout)
                     except (ConnectionError, OSError) as exc:
                         last_exc = exc
                 if content is None:
@@ -218,10 +233,12 @@ def run_agent(user_input:str,session_id:Optional[str]=None):
     conn=connect()
     try:
         ensure_schema(conn)
-        ensure_session(conn, sid)
+        percent = get_percent(conn)
+        group = assign_group(sid, percent)
+        ensure_session(conn, sid, version=group, rollout_group=group)
         log_event(conn, sid, "user_input", "user", result={"text": user_input})
 
-        graph=build_graph(conn,sid)
+        graph=build_graph(conn,sid,version=group)
         result = graph.invoke(
             {"messages": [("user", user_input)], "session_id": sid},
             config={"recursion_limit": 20, "configurable": {"thread_id": sid}}
