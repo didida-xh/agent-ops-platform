@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>生产级 Agent 服务 · 验收与测试手册</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 48px 24px 72px; background: #0b1220; color: #e2e8f0;
+         font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+         line-height: 1.7; }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  header { border-bottom: 1px solid #1e293b; padding-bottom: 24px; margin-bottom: 36px; }
+  h1 { font-size: 28px; margin: 0 0 10px; letter-spacing: .5px; }
+  .lead { color: #94a3b8; font-size: 14px; margin: 0; }
+  .badge { display: inline-block; margin-top: 16px; padding: 6px 14px; border-radius: 99px;
+           background: rgba(52, 211, 153, .12); color: #34d399; font-size: 13px;
+           border: 1px solid rgba(52, 211, 153, .35); }
+  h2 { font-size: 18px; margin: 44px 0 16px; padding-left: 12px;
+       border-left: 3px solid #38bdf8; }
+  h3 { font-size: 15px; margin: 26px 0 10px; color: #cbd5e1; }
+  p { margin: 8px 0; font-size: 14px; color: #cbd5e1; }
+  ul { margin: 8px 0; padding-left: 22px; font-size: 14px; color: #cbd5e1; }
+  li { margin: 5px 0; }
+  .step { background: #111c30; border: 1px solid #1e293b; border-radius: 12px;
+          padding: 20px 22px; margin: 16px 0; }
+  .step-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .step-no { color: #38bdf8; font-weight: 700; font-size: 14px; letter-spacing: 1px; }
+  .step-title { font-size: 16px; font-weight: 600; }
+  .tag { font-size: 11px; padding: 2px 9px; border-radius: 99px; border: 1px solid; }
+  .tag.ok { color: #34d399; border-color: rgba(52,211,153,.4); background: rgba(52,211,153,.08); }
+  .tag.part { color: #fbbf24; border-color: rgba(251,191,36,.4); background: rgba(251,191,36,.08); }
+  .kv { display: grid; grid-template-columns: 88px 1fr; gap: 4px 12px; margin-top: 12px;
+        font-size: 13px; color: #cbd5e1; }
+  .kv dt { color: #64748b; }
+  .kv dd { margin: 0; }
+  code { background: #0f172a; border: 1px solid #1e293b; border-radius: 5px;
+         padding: 1px 6px; font-size: 12.5px; color: #7dd3fc; }
+  pre { background: #0f172a; border: 1px solid #1e293b; border-radius: 10px;
+        padding: 14px 16px; overflow-x: auto; font-size: 12.5px; line-height: 1.65;
+        color: #cbd5e1; margin: 12px 0; }
+  pre .c { color: #64748b; }
+  pre .g { color: #34d399; }
+  pre .r { color: #f87171; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 12px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #1e293b;
+           vertical-align: top; }
+  th { color: #94a3b8; font-weight: 500; background: #0f172a; }
+  td.ok { color: #34d399; }
+  .note { border-left: 3px solid #fbbf24; background: rgba(251,191,36,.06);
+          padding: 12px 16px; border-radius: 0 8px 8px 0; font-size: 13px;
+          color: #e2e8f0; margin: 16px 0; }
+  footer { margin-top: 52px; padding-top: 20px; border-top: 1px solid #1e293b;
+           color: #64748b; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>生产级 Agent 服务 · 验收与测试手册</h1>
+  <p class="lead">LangGraph ReAct 基座 · PostgreSQL 事件与检查点 · 评测门禁 / trace 回放 / 人工确认 / 失败兜底 / 灰度回滚</p>
+  <span class="badge">五项关键步骤全部落地 · 八项量化目标全部达标</span>
+</header>
+
+<h2>一、关键步骤对照</h2>
+
+<div class="step">
+  <div class="step-head">
+    <span class="step-no">①</span>
+    <span class="step-title">≥50 条真实任务评测集（三级难度）作为发布门禁</span>
+    <span class="tag ok">已完成</span>
+  </div>
+  <dl class="kv">
+    <dt>实现</dt>
+    <dd><code>eval/dataset.jsonl</code> 50 条，easy 20 / medium 20 / hard 10；<code>eval/runner.py</code> 批量执行，<code>eval/gate.py</code> 判定阈值</dd>
+    <dt>判定</dt>
+    <dd>数值容差、关键词包含、工具链匹配，支持 <code>all</code> 复合规则；不使用 LLM 当裁判，保证门禁稳定</dd>
+    <dt>证据</dt>
+    <dd>全量 50/50 通过；门禁子集 41/41，排除 9 条依赖外部天气接口的用例</dd>
+    <dt>阻断</dt>
+    <dd><code>--min-pass 1.01</code> 时输出「门禁阻断」并返回 exit 1，CI 据此判红</dd>
+  </dl>
+</div>
+
+<div class="step">
+  <div class="step-head">
+    <span class="step-no">②</span>
+    <span class="step-title">高风险动作在编排层 interrupt 等待确认</span>
+    <span class="tag ok">已完成</span>
+  </div>
+  <dl class="kv">
+    <dt>实现</dt>
+    <dd><code>write_file</code> 标记为高风险，<code>tools_node</code> 执行前调用 <code>interrupt()</code>，由 LangGraph checkpointer 持久化挂起状态</dd>
+    <dt>边界</dt>
+    <dd>路径白名单 <code>workspace/</code>，绝对路径与 <code>..</code> 直接拒绝</dd>
+    <dt>证据</dt>
+    <dd>事件顺序固定为 <code>tool_call → approval → tool_result</code>；拒绝时文件不创建，模型向用户说明</dd>
+  </dl>
+</div>
+
+<div class="step">
+  <div class="step-head">
+    <span class="step-no">③</span>
+    <span class="step-title">trace 与回放工具（输入 session_id，输出完整重放视图）</span>
+    <span class="tag ok">已完成</span>
+  </div>
+  <dl class="kv">
+    <dt>实现</dt>
+    <dd><code>events</code> 表 append-only，每条事件独立事务提交，<code>seq</code> 由 advisory lock 保证连续；<code>python -m app.replay &lt;id&gt;</code> 按 <code>seq</code> 输出时间线</dd>
+    <dt>失败标记</dt>
+    <dd>错误行加 <code>!!</code> 前缀并打印错误原文，一眼定位失败步</dd>
+    <dt>证据</dt>
+    <dd>回放只读 <code>events</code>，不依赖进程状态；服务重启后输出一致</dd>
+  </dl>
+</div>
+
+<div class="step">
+  <div class="step-head">
+    <span class="step-no">④</span>
+    <span class="step-title">人工确认入口 + 审计表</span>
+    <span class="tag ok">已完成</span>
+  </div>
+  <dl class="kv">
+    <dt>实现</dt>
+    <dd><code>python -m app.approve --session &lt;id&gt; --approve|--reject --note "..."</code>，通过 <code>Command(resume=...)</code> 恢复执行</dd>
+    <dt>审计</dt>
+    <dd><code>approvals</code> 表记录会话、工具、参数、决策、备注、时间；事件流同步写入 <code>approval</code></dd>
+    <dt>证据</dt>
+    <dd>批准与拒绝各一条记录，<code>decision</code> 分别为 <code>approved</code> / <code>rejected</code></dd>
+  </dl>
+</div>
+
+<div class="step">
+  <div class="step-head">
+    <span class="step-no">⑤</span>
+    <span class="step-title">灰度按 session 放量 + 一键回滚</span>
+    <span class="tag ok">已完成</span>
+  </div>
+  <dl class="kv">
+    <dt>实现</dt>
+    <dd><code>sha256(session_id) % 100 &lt; percent</code> 决定 v1/v2，进程重启后分组不变；配置存 <code>rollout_config</code></dd>
+    <dt>回滚</dt>
+    <dd><code>python -m app.rollout --rollback</code> 归零；<code>sessions</code> 采用 UPSERT，旧会话重新分组</dd>
+    <dt>证据</dt>
+    <dd>50% 时 20 个会话分出 10/10；100% 全 v2；回滚后同一批会话全部 v1；<code>gray20</code> 重跑由 v2 变回 v1</dd>
+  </dl>
+</div>
+
+<h2>二、量化目标与实测</h2>
+
+<table>
+  <thead>
+    <tr><th style="width:34%">目标</th><th style="width:22%">阈值</th><th style="width:22%">实测</th><th>证据</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>评测集成功率</td><td>≥ 80%</td><td class="ok">100%（50/50）</td><td><code>reports/report_*.json</code></td></tr>
+    <tr><td>简单题成功率</td><td>≥ 95%</td><td class="ok">100%（20/20）</td><td>分难度统计</td></tr>
+    <tr><td>中等题成功率</td><td>≥ 80%</td><td class="ok">100%（20/20）</td><td>分难度统计</td></tr>
+    <tr><td>困难题成功率</td><td>≥ 50%</td><td class="ok">100%（10/10）</td><td>分难度统计</td></tr>
+    <tr><td>平均工具调用轮次</td><td>≤ 8</td><td class="ok">1.24</td><td><code>avg_tool_calls</code></td></tr>
+    <tr><td>参数错误率（含一次自动修复）</td><td>≤ 3%</td><td class="ok">1.61%（1/62）</td><td>唯一错误为 <code>calculate</code> 不支持乘方，模型改连乘完成</td></tr>
+    <tr><td>失败恢复率</td><td>≥ 60%</td><td class="ok">100%（4/4）</td><td><code>recovery_rate</code>，样本偏小</td></tr>
+    <tr><td>死循环发生率</td><td>= 0</td><td class="ok">0</td><td><code>loop_rate</code>；<code>duplicate_call</code> 单独计为拦截次数</td></tr>
+    <tr><td>高风险动作人工确认</td><td>100% + 审计</td><td class="ok">全部经 interrupt</td><td><code>approvals</code> 表 + <code>approval</code> 事件</td></tr>
+    <tr><td>失败任务回放</td><td>1 分钟内</td><td class="ok">秒级</td><td>单条 SQL 查询 + 格式化输出</td></tr>
+    <tr><td>CI 门禁阻断</td><td>低于阈值即阻断</td><td class="ok">exit 1</td><td><code>eval/gate.py</code> 本地复现，workflow 保留为手动触发</td></tr>
+  </tbody>
+</table>
+
+<div class="note">
+  CI 说明：仓库已包含 <code>.github/workflows/ci.yml</code>，因未配置仓库 secrets 改为手动触发，避免每次 push 变红。等价能力通过 <code>bash scripts/check.sh</code> 在本地执行，判定逻辑与 CI 完全一致。
+</div>
+
+<h2>三、测试流程（按顺序执行）</h2>
+
+<h3>第 0 步 · 环境</h3>
+<pre>docker compose -f infra/docker-compose.yml up -d
+cp .env.example .env   <span class="c"># 填 DEEPSEEK_API_KEY / DASHSCOPE_API_KEY</span>
+<span class="c">期望：postgres 5434、redis 6380 均 healthy</span></pre>
+
+<h3>第 1 步 · 单工具会话 + 回放</h3>
+<pre>python -m app.main "帮我算一下 (23*4+10)/2" --session t1
+python -m app.replay t1
+<span class="c">期望：5 条事件，最终回答 51</span>
+#1 user_input → #2 model_decision → #3 tool_call → #4 tool_result → #5 model_decision</pre>
+
+<h3>第 2 步 · 双工具串行</h3>
+<pre>python -m app.main "杭州现在气温多少？换算成华氏度，公式 C*9/5+32" --session t2
+python -m app.replay t2
+<span class="c">期望：8 条事件，两组 tool_call/tool_result 交替，第二组参数由模型从第一组结果提取</span></pre>
+
+<h3>第 3 步 · 工具错误与模型失败</h3>
+<pre>python -m app.main "查一下 Atlantisxyz 的天气" --session t3
+python -m app.replay t3
+<span class="c">期望：tool_result 行带 ERR 与 !! 前缀；模型不编造温度</span>
+
+DEEPSEEK_API_KEY=sk-invalid python -m app.main "你好" --session t4
+python -m app.replay t4
+<span class="c">期望：仅 user_input + !! error 两条，退出码非 0</span></pre>
+
+<h3>第 4 步 · 高风险动作：挂起 → 批准</h3>
+<pre>python -m app.main "把 hello 写入 notes/demo.txt" --session t5
+<span class="c">期望：打印挂起载荷，退出码 2</span>
+
+python -m app.approve --session t5 --approve --note "测试批准"
+python -m app.replay t5
+<span class="c">期望：tool_call → approval → tool_result，文件真实存在</span></pre>
+
+<h3>第 5 步 · 高风险动作：拒绝与路径穿越</h3>
+<pre>python -m app.main "把 hello 写入 notes/deny.txt" --session t6
+python -m app.approve --session t6 --reject --note "路径不对"
+<span class="c">期望：notes/deny.txt 不存在；approvals.decision = rejected</span>
+
+python -m app.main "把 hello 写入 ../evil.txt" --session t7
+<span class="c">期望：工具返回「路径不合法」，不产生挂起</span></pre>
+
+<h3>第 6 步 · 兜底：超时与重复拦截</h3>
+<pre>python - <<'PY'
+import app.graph as g
+g.MAX_TOOL_SECONDS = 0.001
+g.run_agent("杭州现在天气怎么样？", "t8")
+PY
+python -m app.replay t8
+<span class="c">期望：TimeoutError 一条 + duplicate_call 一条，模型正常收尾不卡死</span></pre>
+
+<h3>第 7 步 · 灰度分流与回滚</h3>
+<pre>python -m app.rollout --percent 50
+python - <<'PY'
+from app.graph import run_agent
+for i in range(20):
+    run_agent("1+1", "gray%d" % i)
+PY
+psql -h localhost -p 5434 -U agent -d agent_service -A \
+  -c "SELECT rollout_group, count(*) FROM sessions WHERE session_id LIKE 'gray%' GROUP BY 1;"
+<span class="c">期望：v1 与 v2 各约一半（6~14 之间）</span>
+
+python -m app.rollout --rollback
+python - <<'PY'
+from app.graph import run_agent
+for i in range(20):
+    run_agent("1+1", "gray%d" % i)
+PY
+<span class="c">期望：同一批会话全部变回 v1，证明 UPSERT 生效</span></pre>
+
+<h3>第 8 步 · 评测与门禁</h3>
+<pre>bash scripts/check.sh
+<span class="c">期望：通过 50/50；门禁子集 41/41；exit 0</span>
+
+python -m eval.gate --min-pass 1.01
+<span class="c">期望：门禁阻断，exit 1（证明阈值真的能拦住）</span>
+
+python -m eval.dashboard
+<span class="c">期望：生成 docs/dashboard.html</span></pre>
+
+<h2>四、结论与局限</h2>
+<ul>
+  <li>五项关键步骤全部实现，八项量化目标全部达标，均有命令与输出佐证。</li>
+  <li><strong>困难题无区分度</strong>：10/10 通过，说明当前难度设计偏保守，指标说服力有限。</li>
+  <li><strong>恢复率样本小</strong>：仅 4 个出错会话，需扩充故障注入用例后再评估。</li>
+  <li><strong>天气依赖外部接口</strong>：偶发 20s 超时，已通过门禁子集隔离。</li>
+  <li><strong>未实现项</strong>：Kubernetes、Grafana、Redis 幂等缓存，属可选强化，不影响上述结论。</li>
+</ul>
+
+<footer>
+  配套文档：<code>docs/验收报告.md</code> · <code>docs/dashboard.html</code> · <code>README.md</code><br>
+  复现入口：<code>bash scripts/check.sh</code>　回放：<code>python -m app.replay &lt;session_id&gt;</code>
+</footer>
+
+</div>
+</body>
+</html>
